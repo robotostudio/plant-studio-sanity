@@ -12,7 +12,6 @@ import {Toaster} from 'sonner'
 import DraftModeToast from '@/app/components/DraftModeToast'
 import Footer from '@/app/components/Footer'
 import Header from '@/app/components/Header'
-import StockTicker from '@/app/components/StockTicker'
 import StockTickerServer from '@/app/components/StockTickerServer'
 import * as demo from '@/sanity/lib/demo'
 import {sanityFetch, SanityLive} from '@/sanity/lib/live'
@@ -106,7 +105,7 @@ export default async function RootLayout({children}: LayoutProps<'/'>) {
           <main id="main">{children}</main>
           <Footer />
         </section>
-        <Suspense fallback={<StockTicker />}>
+        <Suspense fallback={null}>
           <StockTickerServer />
         </Suspense>
         <SpeedInsights />

@@ -184,6 +184,22 @@ export type Faq = {
   answer: string;
 };
 
+export type StockTicker = {
+  _id: string;
+  _type: "stockTicker";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  enabled?: boolean;
+  holdings?: Array<{
+    symbol: string;
+    shares: number;
+    costPerShare: number;
+    _type: "holding";
+    _key: string;
+  }>;
+};
+
 export type Settings = {
   _id: string;
   _type: "settings";
@@ -574,6 +590,7 @@ export type AllSanitySchemaTypes =
   | BlockContent
   | Button
   | Faq
+  | StockTicker
   | Settings
   | SanityImageCrop
   | SanityImageHotspot
@@ -1123,6 +1140,19 @@ export type PostOgQueryResult = {
   } | null;
 } | null;
 
+// Source: sanity/lib/queries.ts
+// Variable: stockTickerQuery
+// Query: *[_type == "stockTicker" && _id == "stockTicker"][0] {    enabled,    "holdings": holdings[defined(symbol) && defined(shares) && defined(costPerShare)] {      _key,      symbol,      shares,      costPerShare    }  }
+export type StockTickerQueryResult = {
+  enabled: boolean | null;
+  holdings: Array<{
+    _key: string;
+    symbol: string;
+    shares: number;
+    costPerShare: number;
+  }> | null;
+} | null;
+
 // Query TypeMap
 import "@sanity/client";
 declare module "@sanity/client" {
@@ -1143,5 +1173,6 @@ declare module "@sanity/client" {
     '\n  *[_type == "person" && slug.current == $slug] [0] {\n    \n  _id,\n  firstName,\n  lastName,\n  "slug": slug.current,\n  picture,\n  bio,\n  "postCount": count(*[_type == "post" && references(^._id) && defined(slug.current)]),\n\n    "posts": *[_type == "post" && references(^._id) && defined(slug.current)] | order(date desc, _updatedAt desc) {\n      \n  _id,\n  "status": select(_originalId in path("drafts.**") => "draft", "published"),\n  "title": coalesce(title, "Untitled"),\n  "slug": slug.current,\n  excerpt,\n  coverImage,\n  "date": coalesce(date, _updatedAt),\n  "author": author->{firstName, lastName, picture, "slug": slug.current},\n\n    }\n  }\n': AuthorQueryResult;
     '\n  *[_type == "faq" && defined(question)] | order(_createdAt asc) {\n    _id,\n    question,\n    answer\n  }\n': FaqQueryResult;
     '\n  *[_type == "post" && slug.current == $slug] [0] {\n    "title": coalesce(title, "Untitled"),\n    excerpt,\n    coverImage,\n    "date": coalesce(date, _updatedAt),\n    "author": author->{firstName, lastName},\n  }\n': PostOgQueryResult;
+    '\n  *[_type == "stockTicker" && _id == "stockTicker"][0] {\n    enabled,\n    "holdings": holdings[defined(symbol) && defined(shares) && defined(costPerShare)] {\n      _key,\n      symbol,\n      shares,\n      costPerShare\n    }\n  }\n': StockTickerQueryResult;
   }
 }

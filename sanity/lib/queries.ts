@@ -176,3 +176,15 @@ export const postOgQuery = defineQuery(`
     "author": author->{firstName, lastName},
   }
 `)
+
+export const stockTickerQuery = defineQuery(`
+  *[_type == "stockTicker" && _id == "stockTicker"][0] {
+    enabled,
+    "holdings": holdings[defined(symbol) && defined(shares) && defined(costPerShare)] {
+      _key,
+      symbol,
+      shares,
+      costPerShare
+    }
+  }
+`)

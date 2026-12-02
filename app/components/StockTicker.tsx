@@ -2,80 +2,101 @@
 
 import {useEffect, useState} from 'react'
 
-import type {NvdaQuote as Quote} from '@/app/components/nvdaQuote'
+import type {StockQuote} from '@/app/components/stockQuote'
 
-/** The holding the ticker reports on. */
-const SHARES = 100
-const COST_PER_SHARE = 195
+export type TickerHolding = {key: string; symbol: string; shares: number; costPerShare: number}
 
 const usd = (n: number) =>
   n.toLocaleString('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 2})
 
+const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
+
 /**
- * A stock-ticker strip pinned to the bottom of every page, showing Nvidia's
- * price and how far the holding above is up or down. Refreshes every 15 seconds.
+ * A stock-ticker strip pinned to the bottom of every page, showing each
+ * holding's price and how far it is up or down. Refreshes every 15 seconds.
+ * The holdings come from the Stock Ticker singleton in the Studio.
  */
-export default function StockTicker({initialQuote = null}: {initialQuote?: Quote | null}) {
-  const [quote, setQuote] = useState<Quote | null>(initialQuote)
-  const [failed, setFailed] = useState(false)
+export default function StockTicker({
+  holdings,
+  initialQuotes,
+}: {
+  holdings: TickerHolding[]
+  initialQuotes: Record<string, StockQuote>
+}) {
+  // Prices fetched since the page loaded, laid over the ones the page arrived with
+  const [fresh, setFresh] = useState<Record<string, StockQuote>>({})
+  const quotes = {...initialQuotes, ...fresh}
+  const symbols = [...new Set(holdings.map((h) => h.symbol))].join(',')
 
   useEffect(() => {
     let active = true
     const load = async () => {
       try {
-        const res = await fetch('/api/nvda', {cache: 'no-store'})
-        if (!res.ok) throw new Error()
-        const data = (await res.json()) as Quote
-        if (active) {
-          setQuote(data)
-          setFailed(false)
-        }
+        const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(symbols)}`, {
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const data = (await res.json()) as Record<string, StockQuote>
+        if (active) setFresh((current) => ({...current, ...data}))
       } catch {
-        if (active) setFailed(true)
+        // Keep showing the last prices we had
       }
     }
-    load()
     const timer = setInterval(load, 15_000)
     return () => {
       active = false
       clearInterval(timer)
     }
-  }, [])
+  }, [symbols])
 
   const items: {text: string; tone?: 'up' | 'down'}[] = []
-  if (quote) {
-    const value = quote.price * SHARES
-    const cost = COST_PER_SHARE * SHARES
-    const total = value - cost
-    const totalPct = (total / cost) * 100
+  let totalValue = 0
+  let totalCost = 0
+  let priced = 0
+
+  for (const holding of holdings) {
+    const quote = quotes[holding.symbol]
+    if (!quote) {
+      items.push({text: `${holding.symbol} price unavailable right now`})
+      continue
+    }
+    const value = quote.price * holding.shares
+    const cost = holding.costPerShare * holding.shares
+    const gain = value - cost
     const dayMove = quote.previousClose != null ? quote.price - quote.previousClose : null
     const dayPct = dayMove != null && quote.previousClose ? (dayMove / quote.previousClose) * 100 : null
+    totalValue += value
+    totalCost += cost
+    priced += 1
 
     items.push({
-      text: `NVDA ${usd(quote.price)}${dayPct != null ? ` ${dayPct < 0 ? '▼' : '▲'} ${Math.abs(dayPct).toFixed(2)}% today` : ''}`,
+      text: `${holding.symbol} ${usd(quote.price)}${dayPct != null ? ` ${dayPct < 0 ? '▼' : '▲'} ${Math.abs(dayPct).toFixed(2)}% today` : ''}`,
       tone: dayPct != null ? (dayPct < 0 ? 'down' : 'up') : undefined,
     })
     items.push({
       text:
-        total < 0
-          ? `You are losing ${usd(-total)} on Nvidia right now (${totalPct.toFixed(1)}%)`
-          : `You are up ${usd(total)} on Nvidia right now (+${totalPct.toFixed(1)}%)`,
-      tone: total < 0 ? 'down' : 'up',
+        gain < 0
+          ? `You are losing ${usd(-gain)} on ${holding.symbol} right now (${pct((gain / cost) * 100)})`
+          : `You are up ${usd(gain)} on ${holding.symbol} right now (${pct((gain / cost) * 100)})`,
+      tone: gain < 0 ? 'down' : 'up',
     })
     if (dayMove != null) {
       items.push({
-        text: `${dayMove < 0 ? 'Lost' : 'Made'} ${usd(Math.abs(dayMove * SHARES))} today alone`,
+        text: `${dayMove < 0 ? 'Lost' : 'Made'} ${usd(Math.abs(dayMove * holding.shares))} on ${holding.symbol} today alone`,
         tone: dayMove < 0 ? 'down' : 'up',
       })
     }
-    items.push({text: `${SHARES} shares bought at ${usd(COST_PER_SHARE)} · now worth ${usd(value)}`})
-    if (quote.marketTime) {
-      items.push({
-        text: `Last trade ${new Date(quote.marketTime).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', second: '2-digit'})}`,
-      })
-    }
-  } else {
-    items.push({text: failed ? 'NVDA price unavailable right now' : 'Loading NVDA…'})
+    items.push({
+      text: `${holding.shares} ${holding.symbol} shares bought at ${usd(holding.costPerShare)} · now worth ${usd(value)}`,
+    })
+  }
+
+  if (priced > 1) {
+    const total = totalValue - totalCost
+    items.push({
+      text: `All holdings: ${total < 0 ? 'down' : 'up'} ${usd(Math.abs(total))} (${pct((total / totalCost) * 100)})`,
+      tone: total < 0 ? 'down' : 'up',
+    })
   }
 
   const row = (hidden: boolean) => (
@@ -97,7 +118,7 @@ export default function StockTicker({initialQuote = null}: {initialQuote?: Quote
   return (
     <div
       role="status"
-      aria-label="Nvidia stock ticker"
+      aria-label="Stock ticker"
       className="group fixed inset-x-0 bottom-0 z-40 flex h-9 items-center overflow-hidden border-t border-white/10 bg-black font-mono text-xs sm:text-sm"
     >
       <span className="relative z-10 flex h-full shrink-0 items-center gap-2 bg-[#ff4d4d] px-3 font-bold text-black">
