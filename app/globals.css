@@ -107,3 +107,19 @@
     }
   }
 }
+
+/* Stock ticker strip: scrolls endlessly, holds still for visitors who prefer less motion */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ticker-scroll {
+    animation: ticker-scroll 40s linear infinite;
+  }
+}
