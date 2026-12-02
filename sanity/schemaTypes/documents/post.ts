@@ -2,6 +2,7 @@ import {DocumentTextIcon} from '@sanity/icons'
 import {format, parseISO} from 'date-fns'
 import {defineField, defineType} from 'sanity'
 import type {Post} from '../../../sanity.types'
+import {SeoPreviewInput} from '../../components/SeoPreviewInput'
 
 /**
  * Post schema.  Define and edit the fields for the 'post' content type.
@@ -82,6 +83,28 @@ export const post = defineType({
       title: 'Author',
       type: 'reference',
       to: [{type: 'person'}],
+    }),
+    defineField({
+      name: 'seo',
+      title: 'SEO',
+      description: 'How this post appears on a search engine results page.',
+      type: 'object',
+      components: {input: SeoPreviewInput},
+      fields: [
+        defineField({
+          name: 'seoTitle',
+          title: 'SEO title',
+          type: 'string',
+          description: 'Replaces the page title in search results. Leave empty to use the post title.',
+        }),
+        defineField({
+          name: 'seoDescription',
+          title: 'SEO description',
+          type: 'text',
+          rows: 3,
+          description: 'Replaces the excerpt in search results. Leave empty to use the excerpt.',
+        }),
+      ],
     }),
   ],
   // List preview configuration. https://www.sanity.io/docs/previews-list-views
