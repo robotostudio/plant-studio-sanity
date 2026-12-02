@@ -5,7 +5,11 @@ import {faq} from './documents/faq'
 import {callToAction} from './objects/callToAction'
 import {infoSection} from './objects/infoSection'
 import {faqSection} from './objects/faqSection'
+import {review} from './objects/review'
+import {reviewCarousel} from './objects/reviewCarousel'
+import {retroCta} from './objects/retroCta'
 import {settings} from './singletons/settings'
+import {stockTicker} from './singletons/stockTicker'
 import {link} from './objects/link'
 import {blockContent} from './objects/blockContent'
 import button from './objects/button'
@@ -16,6 +20,7 @@ import {blockContentTextOnly} from './objects/blockContentTextOnly'
 export const schemaTypes = [
   // Singletons
   settings,
+  stockTicker,
   // Documents
   page,
   post,
@@ -27,6 +32,9 @@ export const schemaTypes = [
   blockContentTextOnly,
   infoSection,
   faqSection,
+  review,
+  reviewCarousel,
+  retroCta,
   callToAction,
   link,
 ]

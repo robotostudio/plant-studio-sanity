@@ -62,6 +62,35 @@ export type CallToAction = {
   contentAlignment?: "textFirst" | "imageFirst";
 };
 
+export type RetroCta = {
+  _type: "retroCta";
+  heading: string;
+  subheading?: string;
+  bullets?: Array<string>;
+  button?: Button;
+  footer?: string;
+};
+
+export type ReviewCarousel = {
+  _type: "reviewCarousel";
+  heading?: string;
+  subheading?: string;
+  reviews: Array<
+    {
+      _key: string;
+    } & Review
+  >;
+};
+
+export type Review = {
+  _type: "review";
+  rating: number;
+  title?: string;
+  quote: string;
+  author: string;
+  role?: string;
+};
+
 export type FaqReference = {
   _ref: string;
   _type: "reference";
@@ -155,6 +184,22 @@ export type Faq = {
   answer: string;
 };
 
+export type StockTicker = {
+  _id: string;
+  _type: "stockTicker";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  enabled?: boolean;
+  holdings?: Array<{
+    symbol: string;
+    shares: number;
+    costPerShare: number;
+    _type: "holding";
+    _key: string;
+  }>;
+};
+
 export type Settings = {
   _id: string;
   _type: "settings";
@@ -231,6 +276,12 @@ export type Page = {
     | ({
         _key: string;
       } & FaqSection)
+    | ({
+        _key: string;
+      } & ReviewCarousel)
+    | ({
+        _key: string;
+      } & RetroCta)
   >;
 };
 
@@ -529,6 +580,9 @@ export type AllSanitySchemaTypes =
   | Link
   | SanityImageAssetReference
   | CallToAction
+  | RetroCta
+  | ReviewCarousel
+  | Review
   | FaqReference
   | FaqSection
   | InfoSection
@@ -536,6 +590,7 @@ export type AllSanitySchemaTypes =
   | BlockContent
   | Button
   | Faq
+  | StockTicker
   | Settings
   | SanityImageCrop
   | SanityImageHotspot
@@ -611,7 +666,7 @@ export type SettingsQueryResult = {
 
 // Source: sanity/lib/queries.ts
 // Variable: getPageQuery
-// Query: *[_type == 'page' && slug.current == $slug][0]{    _id,    _type,    name,    slug,    heading,    subheading,    "pageBuilder": pageBuilder[]{      ...,      _type == "callToAction" => {        ...,        button {          ...,            link {      ...,        _type == "link" => {    "page": page->slug.current,    "post": post->slug.current  }      }        }      },      _type == "infoSection" => {        content[]{          ...,          markDefs[]{            ...,              _type == "link" => {    "page": page->slug.current,    "post": post->slug.current  }          }        }      },      _type == "faqSection" => {        ...,        "items": items[]->{_id, question, answer}      },    },  }
+// Query: *[_type == 'page' && slug.current == $slug][0]{    _id,    _type,    name,    slug,    heading,    subheading,    "pageBuilder": pageBuilder[]{      ...,      _type == "callToAction" => {        ...,        button {          ...,            link {      ...,        _type == "link" => {    "page": page->slug.current,    "post": post->slug.current  }      }        }      },      _type == "infoSection" => {        content[]{          ...,          markDefs[]{            ...,              _type == "link" => {    "page": page->slug.current,    "post": post->slug.current  }          }        }      },      _type == "faqSection" => {        ...,        "items": items[]->{_id, question, answer}      },      _type == "retroCta" => {        ...,        button {          ...,            link {      ...,        _type == "link" => {    "page": page->slug.current,    "post": post->slug.current  }      }        }      },    },  }
 export type GetPageQueryResult = {
   _id: string;
   _type: "page";
@@ -705,6 +760,37 @@ export type GetPageQueryResult = {
               markDefs: null;
             }
         > | null;
+      }
+    | {
+        _key: string;
+        _type: "retroCta";
+        heading: string;
+        subheading?: string;
+        bullets?: Array<string>;
+        button: {
+          _type: "button";
+          buttonText?: string;
+          link: {
+            _type: "link";
+            linkType?: "href" | "page" | "post";
+            href?: string;
+            page: string | null;
+            post: string | null;
+            openInNewTab?: boolean;
+          } | null;
+        } | null;
+        footer?: string;
+      }
+    | {
+        _key: string;
+        _type: "reviewCarousel";
+        heading?: string;
+        subheading?: string;
+        reviews: Array<
+          {
+            _key: string;
+          } & Review
+        >;
       }
   > | null;
 } | null;
@@ -1054,12 +1140,25 @@ export type PostOgQueryResult = {
   } | null;
 } | null;
 
+// Source: sanity/lib/queries.ts
+// Variable: stockTickerQuery
+// Query: *[_type == "stockTicker" && _id == "stockTicker"][0] {    enabled,    "holdings": holdings[defined(symbol) && defined(shares) && defined(costPerShare)] {      _key,      symbol,      shares,      costPerShare    }  }
+export type StockTickerQueryResult = {
+  enabled: boolean | null;
+  holdings: Array<{
+    _key: string;
+    symbol: string;
+    shares: number;
+    costPerShare: number;
+  }> | null;
+} | null;
+
 // Query TypeMap
 import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
     '*[_type == "settings"][0]': SettingsQueryResult;
-    '\n  *[_type == \'page\' && slug.current == $slug][0]{\n    _id,\n    _type,\n    name,\n    slug,\n    heading,\n    subheading,\n    "pageBuilder": pageBuilder[]{\n      ...,\n      _type == "callToAction" => {\n        ...,\n        button {\n          ...,\n          \n  link {\n      ...,\n      \n  _type == "link" => {\n    "page": page->slug.current,\n    "post": post->slug.current\n  }\n\n      }\n\n        }\n      },\n      _type == "infoSection" => {\n        content[]{\n          ...,\n          markDefs[]{\n            ...,\n            \n  _type == "link" => {\n    "page": page->slug.current,\n    "post": post->slug.current\n  }\n\n          }\n        }\n      },\n      _type == "faqSection" => {\n        ...,\n        "items": items[]->{_id, question, answer}\n      },\n    },\n  }\n': GetPageQueryResult;
+    '\n  *[_type == \'page\' && slug.current == $slug][0]{\n    _id,\n    _type,\n    name,\n    slug,\n    heading,\n    subheading,\n    "pageBuilder": pageBuilder[]{\n      ...,\n      _type == "callToAction" => {\n        ...,\n        button {\n          ...,\n          \n  link {\n      ...,\n      \n  _type == "link" => {\n    "page": page->slug.current,\n    "post": post->slug.current\n  }\n\n      }\n\n        }\n      },\n      _type == "infoSection" => {\n        content[]{\n          ...,\n          markDefs[]{\n            ...,\n            \n  _type == "link" => {\n    "page": page->slug.current,\n    "post": post->slug.current\n  }\n\n          }\n        }\n      },\n      _type == "faqSection" => {\n        ...,\n        "items": items[]->{_id, question, answer}\n      },\n      _type == "retroCta" => {\n        ...,\n        button {\n          ...,\n          \n  link {\n      ...,\n      \n  _type == "link" => {\n    "page": page->slug.current,\n    "post": post->slug.current\n  }\n\n      }\n\n        }\n      },\n    },\n  }\n': GetPageQueryResult;
     '\n  *[_type in ["page", "post", "person"] && defined(slug.current)] | order(_type asc) {\n    "slug": slug.current,\n    _type,\n    _updatedAt,\n  }\n': SitemapDataResult;
     '\n  *[_type == "post" && defined(slug.current)] | order(date desc, _updatedAt desc) {\n    \n  _id,\n  "status": select(_originalId in path("drafts.**") => "draft", "published"),\n  "title": coalesce(title, "Untitled"),\n  "slug": slug.current,\n  excerpt,\n  coverImage,\n  "date": coalesce(date, _updatedAt),\n  "author": author->{firstName, lastName, picture, "slug": slug.current},\n\n  }\n': AllPostsQueryResult;
     '\n  *[_type == "post" && defined(slug.current)] | order(date desc, _updatedAt desc) [0...5] {\n    \n  _id,\n  "status": select(_originalId in path("drafts.**") => "draft", "published"),\n  "title": coalesce(title, "Untitled"),\n  "slug": slug.current,\n  excerpt,\n  coverImage,\n  "date": coalesce(date, _updatedAt),\n  "author": author->{firstName, lastName, picture, "slug": slug.current},\n\n  }\n': LatestPostsQueryResult;
@@ -1074,5 +1173,6 @@ declare module "@sanity/client" {
     '\n  *[_type == "person" && slug.current == $slug] [0] {\n    \n  _id,\n  firstName,\n  lastName,\n  "slug": slug.current,\n  picture,\n  bio,\n  "postCount": count(*[_type == "post" && references(^._id) && defined(slug.current)]),\n\n    "posts": *[_type == "post" && references(^._id) && defined(slug.current)] | order(date desc, _updatedAt desc) {\n      \n  _id,\n  "status": select(_originalId in path("drafts.**") => "draft", "published"),\n  "title": coalesce(title, "Untitled"),\n  "slug": slug.current,\n  excerpt,\n  coverImage,\n  "date": coalesce(date, _updatedAt),\n  "author": author->{firstName, lastName, picture, "slug": slug.current},\n\n    }\n  }\n': AuthorQueryResult;
     '\n  *[_type == "faq" && defined(question)] | order(_createdAt asc) {\n    _id,\n    question,\n    answer\n  }\n': FaqQueryResult;
     '\n  *[_type == "post" && slug.current == $slug] [0] {\n    "title": coalesce(title, "Untitled"),\n    excerpt,\n    coverImage,\n    "date": coalesce(date, _updatedAt),\n    "author": author->{firstName, lastName},\n  }\n': PostOgQueryResult;
+    '\n  *[_type == "stockTicker" && _id == "stockTicker"][0] {\n    enabled,\n    "holdings": holdings[defined(symbol) && defined(shares) && defined(costPerShare)] {\n      _key,\n      symbol,\n      shares,\n      costPerShare\n    }\n  }\n': StockTickerQueryResult;
   }
 }
